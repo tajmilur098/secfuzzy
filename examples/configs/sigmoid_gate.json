@@ -1,0 +1,22 @@
+{
+  "type": "sugeno",
+  "tnorm": "product",
+  "input_domains": {"income": [0, 10], "risk": [0, 10]},
+  "variables": {
+    "income": {
+      "low": {"type": "sigmoid", "slope": -1.5, "center": 4},
+      "high": {"type": "sigmoid", "slope": 1.5, "center": 6}
+    },
+    "risk": {
+      "low": {"type": "sigmoid", "slope": -1.5, "center": 5},
+      "high": {"type": "sigmoid", "slope": 1.5, "center": 5}
+    }
+  },
+  "rules": [
+    {"if": [["income", "high"], ["risk", "low"]], "then": 95.0},
+    {"if": [["income", "high"]], "then": 70.0},
+    {"if": [["risk", "low"]], "then": 65.0},
+    {"if": [["risk", "high"]], "then": 20.0},
+    {"if": [["income", "low"], ["risk", "high"]], "then": 5.0}
+  ]
+}

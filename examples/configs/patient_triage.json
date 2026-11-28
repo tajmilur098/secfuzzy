@@ -1,0 +1,33 @@
+{
+  "type": "sugeno",
+  "tnorm": "product",
+  "input_domains": {
+    "severity": [0, 10], "instability": [0, 10],
+    "age_risk": [0, 10], "comorbidity": [0, 10]
+  },
+  "variables": {
+    "severity": {
+      "low": {"type": "gaussian", "center": 0, "sigma": 3},
+      "high": {"type": "gaussian", "center": 10, "sigma": 3}
+    },
+    "instability": {
+      "low": {"type": "gaussian", "center": 0, "sigma": 3},
+      "high": {"type": "gaussian", "center": 10, "sigma": 3}
+    },
+    "age_risk": {
+      "low": {"type": "gaussian", "center": 0, "sigma": 3},
+      "high": {"type": "gaussian", "center": 10, "sigma": 3}
+    },
+    "comorbidity": {
+      "low": {"type": "gaussian", "center": 0, "sigma": 3},
+      "high": {"type": "gaussian", "center": 10, "sigma": 3}
+    }
+  },
+  "rules": [
+    {"if": [["severity", "high"], ["instability", "high"]], "then": 95.0},
+    {"if": [["severity", "high"]], "then": 75.0},
+    {"if": [["instability", "high"]], "then": 80.0},
+    {"if": [["comorbidity", "high"], ["age_risk", "high"]], "then": 70.0},
+    {"if": [["severity", "low"], ["instability", "low"], ["comorbidity", "low"]], "then": 15.0}
+  ]
+}

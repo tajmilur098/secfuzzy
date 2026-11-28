@@ -1,0 +1,23 @@
+{
+  "type": "sugeno",
+  "tnorm": "min",
+  "input_domains": {"temperature": [0, 10], "humidity": [0, 10]},
+  "variables": {
+    "temperature": {
+      "cold": {"type": "trapezoidal", "a": -2, "b": 0, "c": 2, "d": 4},
+      "warm": {"type": "triangular", "a": 3, "b": 5, "c": 7},
+      "hot": {"type": "trapezoidal", "a": 6, "b": 8, "c": 10, "d": 12}
+    },
+    "humidity": {
+      "low": {"type": "trapezoidal", "a": -2, "b": 0, "c": 3, "d": 5},
+      "high": {"type": "trapezoidal", "a": 5, "b": 7, "c": 10, "d": 12}
+    }
+  },
+  "rules": [
+    {"if": [["temperature", "warm"], ["humidity", "low"]], "then": 90.0},
+    {"if": [["temperature", "cold"]], "then": 40.0},
+    {"if": [["temperature", "hot"]], "then": 30.0},
+    {"if": [["humidity", "high"]], "then": 35.0},
+    {"if": [["temperature", "warm"], ["humidity", "high"]], "then": 60.0}
+  ]
+}

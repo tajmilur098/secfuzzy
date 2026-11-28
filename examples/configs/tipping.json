@@ -1,0 +1,21 @@
+{
+  "type": "sugeno",
+  "tnorm": "product",
+  "input_domains": {"service": [0, 10], "food": [0, 10]},
+  "variables": {
+    "service": {
+      "poor": {"type": "gaussian", "center": 0, "sigma": 2},
+      "good": {"type": "gaussian", "center": 5, "sigma": 2},
+      "excellent": {"type": "gaussian", "center": 10, "sigma": 2}
+    },
+    "food": {
+      "bad": {"type": "gaussian", "center": 0, "sigma": 2},
+      "great": {"type": "gaussian", "center": 10, "sigma": 2}
+    }
+  },
+  "rules": [
+    {"if": [["service", "poor"], ["food", "bad"]], "then": 5.0},
+    {"if": [["service", "good"]], "then": 15.0},
+    {"if": [["service", "excellent"], ["food", "great"]], "then": 25.0}
+  ]
+}

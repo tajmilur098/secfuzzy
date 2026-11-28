@@ -1,0 +1,20 @@
+{
+  "type": "sugeno",
+  "tnorm": "product",
+  "input_domains": {"symptom": [0, 10], "comorbidity": [0, 10]},
+  "variables": {
+    "symptom": {
+      "mild": {"type": "gaussian", "center": 0, "sigma": 2.5},
+      "severe": {"type": "gaussian", "center": 10, "sigma": 2.5}
+    },
+    "comorbidity": {
+      "low": {"type": "gaussian", "center": 0, "sigma": 2.5},
+      "high": {"type": "gaussian", "center": 10, "sigma": 2.5}
+    }
+  },
+  "rules": [
+    {"if": [["symptom", "mild"], ["comorbidity", "low"]], "then": 10.0},
+    {"if": [["symptom", "severe"]], "then": 70.0},
+    {"if": [["symptom", "severe"], ["comorbidity", "high"]], "then": 95.0}
+  ]
+}
