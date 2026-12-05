@@ -93,7 +93,7 @@ def _mf_param_editor(s):
     keys = list(B.default_params(s["type"]).keys())
     if set(s.get("params", {}).keys()) != set(keys):  # type changed -> reset params
         s["params"] = B.default_params(s["type"])
-    pcols = st.columns(len(keys))
+    pcols = st.columns([1] * len(keys) + [len(keys)])
     for i, k in enumerate(keys):
         s["params"][k] = pcols[i].number_input(f"{s['label']} · {k}",
                                                 value=float(s["params"][k]), key=f"s{s['_id']}p{k}")
@@ -112,9 +112,15 @@ def render_builder(seed_config) -> dict:
                                       index=0 if model.get("tnorm", "product") == "product" else 1)
 
     st.markdown("#### Inputs")
+    if st.button("➕ Add input"):
+        model["variables"].append({"_id": B.next_id(model), "name": f"input{len(model['variables'])+1}",
+                                   "domain": [0.0, 10.0],
+                                   "sets": [{"_id": B.next_id(model), "label": "low", "type": "gaussian",
+                                             "params": B.default_params("gaussian")}]})
+        _rerun()
     for v in list(model["variables"]):
         with st.expander(f"Input: {v['name']}  ({len(v['sets'])} membership functions)"):
-            r = st.columns([3, 2, 2, 2])
+            r = st.columns([3, 2, 2, 2, 9])
             v["name"] = r[0].text_input("name", value=v["name"], key=f"v{v['_id']}n")
             v["domain"][0] = r[1].number_input("min", value=float(v["domain"][0]), key=f"v{v['_id']}lo")
             v["domain"][1] = r[2].number_input("max", value=float(v["domain"][1]), key=f"v{v['_id']}hi")
@@ -122,7 +128,7 @@ def render_builder(seed_config) -> dict:
                 model["variables"].remove(v)
                 _rerun()
             for s in list(v["sets"]):
-                rr = st.columns([3, 3, 1])
+                rr = st.columns([3, 3, 1, 7])
                 s["label"] = rr[0].text_input("label", value=s["label"], key=f"s{s['_id']}l")
                 s["type"] = rr[1].selectbox("type", B.MF_TYPES, index=B.MF_TYPES.index(s["type"]),
                                             key=f"s{s['_id']}t")
@@ -134,20 +140,19 @@ def render_builder(seed_config) -> dict:
                 v["sets"].append({"_id": B.next_id(model), "label": "new", "type": "gaussian",
                                   "params": B.default_params("gaussian")})
                 _rerun()
-    if st.button("➕ Add input"):
-        model["variables"].append({"_id": B.next_id(model), "name": f"input{len(model['variables'])+1}",
-                                   "domain": [0.0, 10.0],
-                                   "sets": [{"_id": B.next_id(model), "label": "low", "type": "gaussian",
-                                             "params": B.default_params("gaussian")}]})
-        _rerun()
 
     st.markdown("#### Rules")
     var_names = [v["name"] for v in model["variables"]]
     set_map = {v["name"]: [s["label"] for s in v["sets"]] for v in model["variables"]}
+    if st.button("➕ Add rule") and var_names:
+        model["rules"].append({"_id": B.next_id(model),
+                               "antecedents": [{"_id": B.next_id(model), "var": var_names[0],
+                                                "set": (set_map[var_names[0]] or ["low"])[0]}], "then": 0.0})
+        _rerun()
     for ri, rule in enumerate(list(model["rules"])):
         with st.expander(f"Rule {ri+1}"):
             for a in list(rule["antecedents"]):
-                ac = st.columns([3, 3, 1])
+                ac = st.columns([3, 3, 1, 7])
                 if var_names:
                     vi = var_names.index(a["var"]) if a["var"] in var_names else 0
                     a["var"] = ac[0].selectbox("IF", var_names, index=vi, key=f"a{a['_id']}v")
@@ -158,7 +163,7 @@ def render_builder(seed_config) -> dict:
                 if ac[2].button("✕", key=f"a{a['_id']}del"):
                     rule["antecedents"].remove(a)
                     _rerun()
-            b = st.columns([3, 2, 2])
+            b = st.columns([3, 2, 2, 7])
             if b[0].button("+ antecedent", key=f"r{rule['_id']}adda") and var_names:
                 rule["antecedents"].append({"_id": B.next_id(model), "var": var_names[0],
                                             "set": (set_map[var_names[0]] or ["low"])[0]})
@@ -167,11 +172,6 @@ def render_builder(seed_config) -> dict:
             if b[2].button("Delete rule", key=f"r{rule['_id']}del"):
                 model["rules"].remove(rule)
                 _rerun()
-    if st.button("➕ Add rule") and var_names:
-        model["rules"].append({"_id": B.next_id(model),
-                               "antecedents": [{"_id": B.next_id(model), "var": var_names[0],
-                                                "set": (set_map[var_names[0]] or ["low"])[0]}], "then": 0.0})
-        _rerun()
 
     cfg = B.config_from_model(model)
     st.download_button("⬇ Download this system as JSON", json.dumps(cfg, indent=2),
@@ -180,7 +180,32 @@ def render_builder(seed_config) -> dict:
 
 
 # ---------------- UI ----------------
-st.set_page_config(page_title="SecFuzzy", layout="wide")
+_COMPACT_CSS = """
+<style>
+/* Narrow, mobile-like column with tight spacing and larger text */
+.block-container {max-width: 600px; padding-top: 1.4rem; padding-bottom: 2rem;}
+div[data-testid="stVerticalBlock"] {gap: 0.45rem;}
+div[data-testid="stHorizontalBlock"] {gap: 0.5rem;}
+div[data-testid="stElementContainer"] {margin-bottom: 0 !important;}
+div[data-testid="stWidgetLabel"] {margin-bottom: 1px;}
+div[data-testid="stWidgetLabel"] p {font-size: 13px;}
+input, textarea {font-size: 16px !important;}
+div[data-baseweb="select"] div {font-size: 16px !important;}
+.stButton > button {font-size: 15px; padding: 0.25rem 0.7rem;}
+details summary {font-size: 16px;}
+h1 {font-size: 28px;}
+h4 {font-size: 18px; margin-bottom: 0.2rem;}
+table.sf {width:100%; border-collapse:collapse; font-size:15px; margin:0.3rem 0;}
+table.sf th, table.sf td {border:1px solid #2b323d; padding:6px 10px; text-align:left; vertical-align:top;}
+table.sf th {background:#1c222b; font-weight:600; font-size:13px; letter-spacing:0.02em;}
+table.sf td.cv {font-family:'JetBrains Mono',monospace; color:#10b981; font-weight:600; white-space:nowrap;}
+table.sf td.sv {font-family:'JetBrains Mono',monospace; color:#9aa4b2; word-break:break-all; font-size:13px;}
+table.sf .mt {color:#9aa4b2; font-size:13px;}
+table.sf .sz {color:#06b6d4; font-size:12px;}
+</style>
+"""
+st.set_page_config(page_title="SecFuzzy", layout="centered")
+st.markdown(_COMPACT_CSS, unsafe_allow_html=True)
 st.title("SecFuzzy — Secure Fuzzy Inference")
 st.caption("Build or upload a fuzzy system, set inputs, and run it on encrypted data. The server never sees your input.")
 
@@ -267,15 +292,13 @@ with right:
         rule_mems, firing, weighted, num, den = compute_stages(backend, engine, inputs)
         nv, dv = backend.reveal(num), backend.reveal(den)
         enc_out = nv / dv if dv != 0 else float("nan")
-        m = st.columns(3)
-        m[0].metric("Encrypted output", f"{enc_out:.3f}")
-        m[1].metric("Plaintext", f"{plain_out:.3f}")
-        m[2].metric("Difference", f"{enc_out - plain_out:+.3f}")
-        st.caption(backend.describe_security())
-        if piecewise:
-            st.caption("Dashed lines in the plot show the degree-"
-                       f"{DEGREE} approximation the encrypted path uses for triangular/trapezoidal "
-                       "shapes — toggle **High accuracy** in the sidebar to tighten it.")
+        st.markdown(
+            "<table class='sf'>"
+            f"<tr><td>Encrypted Output</td><td class='cv'>{enc_out:.3f}</td></tr>"
+            f"<tr><td>Plain Output</td><td class='cv'>{plain_out:.3f}</td></tr>"
+            f"<tr><td>Error</td><td class='cv'>{enc_out - plain_out:+.3f}</td></tr>"
+            "</table>",
+            unsafe_allow_html=True)
     else:
         st.metric("Output (plaintext)", f"{plain_out:.3f}")
         if encrypted and not _HAVE_TENSEAL:
@@ -293,17 +316,37 @@ if can_encrypt and show_intermediate:
     fire_vals = [backend.reveal(w) for w in firing]
     rr = max(range(len(firing)), key=lambda i: fire_vals[i])
     total_mems = sum(len(mm) for mm in rule_mems)
-    pc = st.columns(4)
-    stage_col(pc[0], "1. Fuzzify", rule_mems[rr][0][1], backend,
-              f"{total_mems} MFs · {rule_mems[rr][0][0]}")
-    stage_col(pc[1], "2. Fire", firing[rr], backend, f"rule {rr+1}/{len(firing)}")
-    stage_col(pc[2], "3. Weight", weighted[rr], backend,
-              f"c={engine.rulebase.rules[rr].consequent}")
-    with pc[3].container(border=True):
-        st.markdown("**4. Aggregate**")
-        st.metric("num ÷ den", f"{enc_out:.3f}")
-        st.caption(f"\U0001F512 num {nv:.2f} ÷ den {dv:.2f}")
-        st.caption("only num & den leave the server")
+
+    def _pipe_row(step, rep_ct, meta):
+        cv = backend.reveal(rep_ct)
+        hx, size = hex_preview(rep_ct)
+        return (f"<tr><td><b>{step}</b></td>"
+                f"<td><span class='mt'>{meta}</span>"
+                f"<br><span class='sz'>\U0001F512 {size/1024:.0f} KB</span></td>"
+                f"<td class='sv'>{hx} …</td>"
+                f"<td class='cv'>{cv:.3f}</td></tr>")
+
+    rows_html = ""
+    rows_html += _pipe_row("1. Fuzzify", rule_mems[rr][0][1],
+                           f"{total_mems} MFs · {rule_mems[rr][0][0]}")
+    rows_html += _pipe_row("2. Fire", firing[rr], f"rule {rr+1}/{len(firing)} · product")
+    rows_html += _pipe_row("3. Weight", weighted[rr],
+                           f"c = {engine.rulebase.rules[rr].consequent}")
+    agg_hx, agg_sz = hex_preview(num)
+    rows_html += (f"<tr><td><b>4. Aggregate</b></td>"
+                  f"<td><span class='mt'>num = {nv:.2f} &amp; den = {dv:.2f}</span>"
+                  f"<br><span class='mt'>send(num &amp; den)</span>"
+                  f"<br><span class='sz'>\U0001F512 {agg_sz/1024:.0f} KB</span></td>"
+                  f"<td class='sv'>{agg_hx} …</td>"
+                  f"<td class='cv'>{enc_out:.3f}</td></tr>")
+
+    st.markdown(
+        "<table class='sf pipe'><colgroup><col style='width:20%'><col style='width:30%'>"
+        "<col style='width:35%'><col style='width:15%'></colgroup>"
+        "<tr><th>Inference Steps</th><th>Meta Data</th><th>Server View (Encrypted)</th>"
+        "<th>Decrypted</th></tr>"
+        + rows_html + "</table>",
+        unsafe_allow_html=True)
 
 # ---- Visualizations: compact ----
 if show_viz:
