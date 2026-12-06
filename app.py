@@ -120,7 +120,7 @@ def render_builder(seed_config) -> dict:
         _rerun()
     for v in list(model["variables"]):
         with st.expander(f"Input: {v['name']}  ({len(v['sets'])} membership functions)"):
-            r = st.columns([3, 2, 2, 2, 9])
+            r = st.columns([3, 2, 3, 4, 6])
             v["name"] = r[0].text_input("name", value=v["name"], key=f"v{v['_id']}n")
             v["domain"][0] = r[1].number_input("min", value=float(v["domain"][0]), key=f"v{v['_id']}lo")
             v["domain"][1] = r[2].number_input("max", value=float(v["domain"][1]), key=f"v{v['_id']}hi")
@@ -128,7 +128,7 @@ def render_builder(seed_config) -> dict:
                 model["variables"].remove(v)
                 _rerun()
             for s in list(v["sets"]):
-                rr = st.columns([3, 3, 1, 7])
+                rr = st.columns([3, 3, 2, 6])
                 s["label"] = rr[0].text_input("label", value=s["label"], key=f"s{s['_id']}l")
                 s["type"] = rr[1].selectbox("type", B.MF_TYPES, index=B.MF_TYPES.index(s["type"]),
                                             key=f"s{s['_id']}t")
@@ -152,7 +152,7 @@ def render_builder(seed_config) -> dict:
     for ri, rule in enumerate(list(model["rules"])):
         with st.expander(f"Rule {ri+1}"):
             for a in list(rule["antecedents"]):
-                ac = st.columns([3, 3, 1, 7])
+                ac = st.columns([3, 3, 2, 6])
                 if var_names:
                     vi = var_names.index(a["var"]) if a["var"] in var_names else 0
                     a["var"] = ac[0].selectbox("IF", var_names, index=vi, key=f"a{a['_id']}v")
@@ -163,13 +163,17 @@ def render_builder(seed_config) -> dict:
                 if ac[2].button("✕", key=f"a{a['_id']}del"):
                     rule["antecedents"].remove(a)
                     _rerun()
-            b = st.columns([3, 2, 2, 7])
+                        # THEN output on its own line
+            tcol = st.columns([3, 7])
+            rule["then"] = tcol[0].number_input("THEN output =", value=float(rule["then"]), key=f"r{rule['_id']}then")
+
+            # + antecedent and Delete rule together on the last row
+            b = st.columns([3, 3, 6])
             if b[0].button("+ antecedent", key=f"r{rule['_id']}adda") and var_names:
                 rule["antecedents"].append({"_id": B.next_id(model), "var": var_names[0],
                                             "set": (set_map[var_names[0]] or ["low"])[0]})
                 _rerun()
-            rule["then"] = b[1].number_input("THEN output =", value=float(rule["then"]), key=f"r{rule['_id']}then")
-            if b[2].button("Delete rule", key=f"r{rule['_id']}del"):
+            if b[1].button("Delete rule", key=f"r{rule['_id']}del"):
                 model["rules"].remove(rule)
                 _rerun()
 
